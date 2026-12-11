@@ -29,7 +29,7 @@ jobs:
 
       - name: Install this package with testkit
         run: |
-          pip install -e ".[testkit]"
+          pip install "." subshim[testkit]
 
       - name: Run conformance tests
         run: |

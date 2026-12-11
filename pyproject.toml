@@ -13,20 +13,4 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-testkit = ["subshim[testkit]"]
 subshim-plugin-api-1 = []
-
-[project.entry-points."subshim.providers"]
-example = "example_provider:ExampleProvider"
-
-[tool.hatch.build.targets.wheel]
-packages = ["."]
-
-[tool.ruff]
-line-length = 100
-target-version = "py312"
-
-[tool.mypy]
-python_version = "3.12"
-strict = true
-show_error_codes = true
