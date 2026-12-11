@@ -9,7 +9,7 @@ description = "Template scaffold for a community subshim music provider"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "subshim>=1.0.0,<2.0.0",
+    "subshim>=0.1.0,<1.0.0",
 ]
 
 [project.optional-dependencies]
