@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "subshim-provider-example"
+version = "0.1.0"
+description = "Template scaffold for a community subshim music provider"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "subshim>=1.0.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+testkit = ["subshim[testkit]"]
+subshim-plugin-api-1 = []
+
+[project.entry-points."subshim.providers"]
+example = "example_provider:ExampleProvider"
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+show_error_codes = true
