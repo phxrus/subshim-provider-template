@@ -22,3 +22,8 @@ example = "example_provider:ExampleProvider"
 
 [tool.hatch.build.targets.wheel]
 include = ["example_provider.py", "data/*", "manifest.json"]
+
+[tool.pytest.ini_options]
+markers = [
+    "conformance: run the subshim testkit conformance suite",
+]
