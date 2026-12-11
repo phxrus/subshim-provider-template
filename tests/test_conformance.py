@@ -20,16 +20,22 @@ from subshim.testkit.plugin import (
     check_search,
     check_stream,
 )
+from subshim.testkit.plugin import provider_class
 
 from example_provider import ExampleProvider
 
 
 @pytest.mark.conformance
-def test_example_provider_conforms_all_checks() -> None:
-    """The example provider passes every testkit conformance check."""
-    check_capabilities(ExampleProvider)
-    check_search(ExampleProvider)
-    check_get_track_idempotent(ExampleProvider)
-    check_stream(ExampleProvider)
-    check_cover_art(ExampleProvider)
-    check_manifest(ExampleProvider)
+@pytest.mark.parametrize("provider_class", ["example"], indirect=True)
+def test_example_provider_conforms_all_checks(provider_class: type) -> None:
+    """The example provider passes every testkit conformance check.
+
+    Resolved through the ``subshim.providers`` entry point named ``example``,
+    so a missing or broken entry point fails the suite.
+    """
+    check_capabilities(provider_class)
+    check_search(provider_class)
+    check_get_track_idempotent(provider_class)
+    check_stream(provider_class)
+    check_cover_art(provider_class)
+    check_manifest(provider_class)

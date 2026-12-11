@@ -14,6 +14,11 @@ dependencies = [
 
 [project.optional-dependencies]
 subshim-plugin-api-1 = []
+dev = ["pytest>=8.2.0"]
+testkit = ["subshim[testkit]>=0.1.0,<1.0.0"]
+
+[project.entry-points."subshim.providers"]
+example = "example_provider:ExampleProvider"
 
 [tool.hatch.build.targets.wheel]
-include = ["example_provider.py", "data/*"]
+include = ["example_provider.py", "data/*", "manifest.json"]
