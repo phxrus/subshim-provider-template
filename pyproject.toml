@@ -14,3 +14,6 @@ dependencies = [
 
 [project.optional-dependencies]
 subshim-plugin-api-1 = []
+
+[tool.hatch.build.targets.wheel]
+include = ["example_provider.py", "data/*"]
