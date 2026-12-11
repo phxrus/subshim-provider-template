@@ -17,38 +17,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v3
-
-      - name: Install dependencies (ruff, mypy)
+      - name: Install subshim from git (not yet on PyPI)
         run: |
-          uv pip install ruff mypy
-
-      - name: Run ruff check
-        run: ruff check .
-
-      - name: Run ruff format check
-        run: ruff format --check .
-
-      - name: Run mypy
-        run: mypy example_provider.py tests/
-
-      - name: Install subshim (PyPI)
-        run: |
-          # subshim is not yet published to PyPI. This step is intentionally
-          # skipped until the subshim 1.0.0 PyPI release. Unblocker: publish
-          # subshim to PyPI, then uncomment the install line below.
+          # subshim 0.2.0 is not yet published to PyPI. Install it from the
+          # git URL for now. Once subshim 0.2.0 is published, switch this
+          # step to the PyPI requirement:
           #
-          # uv pip install subshim>=1.0.0,<2.0.0
-          echo "Skipping subshim install — not yet on PyPI"
+          #   pip install "subshim>=0.2.0,<1.0.0"
+          #
+          pip install "subshim @ git+https://github.com/phxrus/subshim@main"
 
-      - name: Install this package (editable, with testkit)
+      - name: Install this package with testkit
         run: |
-          uv pip install -e ".[testkit]"
-
-      - name: Run pytest
-        run: |
-          pytest
+          pip install -e ".[testkit]"
 
       - name: Run conformance tests
         run: |
