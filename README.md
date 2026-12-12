@@ -14,7 +14,7 @@ implementations with calls to your music service.
 | `src/subshim_provider_example/manifest.json` | Static provider metadata (`id`, `name`, `version`, `requirements`) — no `capabilities` key |
 | `src/subshim_provider_example/data/` | Bundled example track/cover used by the stub methods |
 | `tests/` | Entry-point/metadata smoke tests and testkit conformance tests |
-| `.github/workflows/ci.yml` | CI: ruff check, ruff format --check, mypy, pytest, build + twine check |
+| `.github/workflows/ci.yml` | CI: ruff check, ruff format --check, mypy, pytest, pytest --conformance, build + twine check |
 
 ## How to copy and rename the template
 
@@ -65,13 +65,15 @@ Conformance tests are skipped without `--conformance`.
 
 ## What CI checks
 
-CI (`.github/workflows/ci.yml`) runs, on every push and PR:
+CI (`.github/workflows/ci.yml`) runs, on every push and PR, in a single `check` job:
 
+- `uv sync --all-extras` — sync dependencies (installs the testkit extra so conformance can run)
 - `uv run ruff check .`
 - `uv run ruff format --check .`
 - `uv run mypy .`
 - `uv run pytest -q -o addopts=''`
-- `uv build` (sdist + wheel)
+- `uv run pytest --conformance` — conformance suite (tests are skipped without `--conformance`)
+- `uv run python -m build --outdir dist/` — build sdist + wheel
 - `uv run twine check dist/*`
 
 All actions are pinned (`actions/checkout@v4`, `astral-sh/setup-uv@v5`) and no
@@ -79,8 +81,10 @@ secrets are used.
 
 ## Provider guide
 
-See the full provider guide:
+The full guide to writing a provider is here:
 https://github.com/phxrus/subshim/blob/main/docs/provider-template.md
+
+This repository is only the scaffold (package layout, conformance wiring, and CI). The guide is the authoritative source — read it before you implement your provider; nothing from it is duplicated in this repo.
 
 ## Plugin API compatibility
 
