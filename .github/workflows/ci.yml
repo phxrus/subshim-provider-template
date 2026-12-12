@@ -5,32 +5,46 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
+          enable-cache: true
 
-      - name: Install subshim from git (not yet on PyPI)
-        run: |
-          # subshim 0.2.0 is not yet published to PyPI. Install it from the
-          # git URL for now. Once subshim 0.2.0 is published, switch this
-          # step to the PyPI requirement:
-          #
-          #   pip install "subshim>=0.2.0,<1.0.0"
-          #
-          pip install "subshim @ git+https://github.com/phxrus/subshim@main"
+      - name: Sync dependencies
+        run: uv sync --all-extras
 
-      - name: Install this package with testkit
-        run: |
-          pip install "." subshim[testkit]
+      - name: Ruff lint
+        run: uv run ruff check .
 
-      - name: Run conformance tests
-        run: |
-          pytest --conformance
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Mypy
+        run: uv run mypy .
+
+      - name: Pytest
+        run: uv run pytest -q -o addopts=''
+
+      - name: Install build and twine
+        run: uv pip install build twine
+
+      - name: Build sdist and wheel
+        run: uv run python -m build --outdir dist/
+
+      - name: Check distribution
+        run: uv run twine check dist/*

@@ -8,64 +8,53 @@ implementations with calls to your music service.
 
 | File | Purpose |
 |------|---------|
-| `pyproject.toml` | Package metadata, dependencies, and the `subshim.providers` entry point |
-| `manifest.json` | Static provider metadata (id, name, version, requirements) |
-| `example_provider.py` | Minimal `MusicProvider` implementation (worked example against `data/`) |
-| `tests/test_conformance.py` | Conformance suite using the subshim testkit plugin |
-| `.github/workflows/ci.yml` | CI: `pytest --conformance` |
+| `pyproject.toml` | setuptools backend, `src/` layout, `subshim>=0.2.0` dependency, `subshim.providers` entry point |
+| `src/subshim_provider_example/__init__.py` | Package marker with `__version__` |
+| `src/subshim_provider_example/provider.py` | `MusicProvider` subclass registered in `subshim.providers` |
+| `src/subshim_provider_example/manifest.json` | Static provider metadata (`id`, `name`, `version`, `requirements`) — no `capabilities` key |
+| `src/subshim_provider_example/data/` | Bundled example track/cover used by the stub methods |
+| `tests/` | Entry-point/metadata smoke tests and testkit conformance tests |
+| `.github/workflows/ci.yml` | CI: ruff check, ruff format --check, mypy, pytest, build + twine check |
 
 ## How to copy and rename the template
 
 ```bash
-# Clone this template and rename as needed
 git clone https://github.com/phxrus/subshim-provider-template.git my-provider
 cd my-provider
-# rename `example_provider.py` and its class, update `id`/`name` in
-# example_provider.py and manifest.json, and the entry point in pyproject.toml
 ```
+
+Then:
+
+1. Rename `src/subshim_provider_example/` to `src/subshim_provider_<name>/` and
+   rename `provider.py`'s class.
+2. Update `id`, `name` and `capabilities` in `provider.py`, `manifest.json`
+   (`id`, `name`, `version`), and the entry point target in `pyproject.toml`.
+   Keep the entry-point name, `id` and the upstream `type` identical.
+3. Implement `search`, `get_track`, `get_album`, `get_artist`, `open_stream`
+   and `get_cover` with real calls to your music service.
+4. Update `tests/` imports and the conformance parametrization if you renamed
+   the module.
+
+`manifest.json` carries static metadata only (`id`, `name`, `version`,
+`requirements`). Do **not** add a `capabilities` key — capabilities are declared
+as a `capabilities` class attribute on the provider (see [ADR
+0012](https://github.com/phxrus/subshim/blob/main/docs/adr/0012-provider-capabilities-as-class-attribute.md)).
 
 ## Install for development
 
-`subshim` is not yet published to PyPI, so install it from git first, then
-this package in editable mode:
+`subshim` 0.2.0 is not yet on PyPI, so install it from git first, then this
+package in editable mode:
 
 ```bash
-pip install "subshim @ git+https://github.com/phxrus/subshim@main"
-pip install pytest
-pip install "subshim[testkit] @ git+https://github.com/phxrus/subshim@main"
-pip install -e .
+pip install "subshim @ git+https://github.com/phxrus/subshim.git@4ddc0edd250f7f82f088fe9b22bb44fb61f46ec8"
+pip install -e .[testkit]
 ```
 
-This package declares only one extra, `subshim-plugin-api-1` (there is no
-`.[testkit]` extra here). The testkit comes from `subshim[testkit]`, and
-`pytest` is installed separately as a dev dependency declared in this package.
+or with uv:
 
-## Where the provider id and `manifest.json` go
-
-- The provider `id` is a class attribute on your `MusicProvider` subclass
-  (e.g. `id = "example"`). Track IDs use the form `<provider>:<external_id>`,
-  e.g. `example:track-1`.
-- `manifest.json` lives next to your provider module and carries static
-  metadata only (`id`, `name`, `version`, `requirements`). Do **not** add a
-  `capabilities` key there — capabilities are declared as a `capabilities`
-  class attribute on the provider (see ADR 0012).
-
-## Which capabilities to declare
-
-Declare `capabilities` as a `frozenset[ProviderFeature]` matching the methods
-you implement:
-
-- `ProviderFeature.SEARCH` → `search`
-- `ProviderFeature.GET_TRACK` → `get_track`
-- `ProviderFeature.GET_ALBUM` → `get_album`
-- `ProviderFeature.GET_ARTIST` → `get_artist`
-- `ProviderFeature.STREAM` → `open_stream`
-- `ProviderFeature.COVER_ART` → `get_cover`
-- `ProviderFeature.STARRED` / `ProviderFeature.RATINGS` have no mapped method
-  yet; do not declare them unless you implement the corresponding method.
-
-Every declared capability must have its method present on the class
-(checked by `check_capabilities`).
+```bash
+uv sync --all-extras
+```
 
 ## Run conformance tests locally
 
@@ -77,26 +66,22 @@ Conformance tests are skipped without `--conformance`.
 
 ## What CI checks
 
-CI (`.github/workflows/ci.yml`) installs subshim from git, installs this
-package with `subshim[testkit]`, and runs `pytest --conformance`. It does not
-run ruff or mypy.
+CI (`.github/workflows/ci.yml`) runs, on every push and PR:
+
+- `uv run ruff check .`
+- `uv run ruff format --check .`
+- `uv run mypy .`
+- `uv run pytest -q -o addopts=''`
+- `uv build` (sdist + wheel)
+- `uv run twine check dist/*`
+
+All actions are pinned (`actions/checkout@v4`, `astral-sh/setup-uv@v5`) and no
+secrets are used.
 
 ## Provider guide
 
 See the full provider guide:
 https://github.com/phxrus/subshim/blob/main/docs/provider-template.md
-
-## What to edit to make a real provider
-
-1. **`pyproject.toml`** — change `name`, `version`, `description`, and the
-   `subshim.providers` entry point target to your module and class.
-2. **`manifest.json`** — set `id`, `name`, `version`, and `requirements`.
-   Do **not** add a `capabilities` key (see ADR 0012).
-3. **`example_provider.py`** — rename the file and class, implement
-   `search`, `get_track`, `get_album`, `get_artist`, `open_stream`, and
-   `get_cover` with real calls to your service. Update `capabilities` to
-   match the features you implement.
-4. **`tests/test_conformance.py`** — update imports if you renamed the module.
 
 ## Plugin API compatibility
 

@@ -22,11 +22,13 @@ from subshim.testkit.plugin import (
 )
 from subshim.testkit.plugin import provider_class
 
-from example_provider import ExampleProvider
+from subshim_provider_example.provider import ExampleProvider
+
+
+pytestmark = pytest.mark.parametrize("provider_class", [ExampleProvider], indirect=True)
 
 
 @pytest.mark.conformance
-@pytest.mark.parametrize("provider_class", ["example"], indirect=True)
 def test_example_provider_conforms_all_checks(provider_class: type) -> None:
     """The example provider passes every testkit conformance check.
 
