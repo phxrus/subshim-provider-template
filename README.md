@@ -42,11 +42,10 @@ as a `capabilities` class attribute on the provider (see [ADR
 
 ## Install for development
 
-`subshim` 0.2.0 is not yet on PyPI, so install it from git first, then this
-package in editable mode:
+`subshim` 0.2.0 is on PyPI, so install it from PyPI, then this package in editable mode:
 
 ```bash
-pip install "subshim @ git+https://github.com/phxrus/subshim.git@4ddc0edd250f7f82f088fe9b22bb44fb61f46ec8"
+pip install "subshim>=0.2.0"
 pip install -e .[testkit]
 ```
 
