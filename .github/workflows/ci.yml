@@ -58,7 +58,10 @@ jobs:
           uv pip install --python /tmp/subshim-ci-venv/bin/python \
             "subshim==0.2.0" dist/*.whl
 
-      - name: Run subshim plugins list from the clean venv
+      - name: Run subshim plugins list from the clean venv and assert example loaded
         run: |
           printf 'upstreams:\n  - name: example\n    type: example\nclients:\n  - username: example\n    password: example\n' > config.yaml
-          /tmp/subshim-ci-venv/bin/subshim plugins list
+          output=$(/tmp/subshim-ci-venv/bin/subshim plugins list 2>&1) || exit $?
+          printf '%s\n' "$output"
+          printf '%s' "$output" | tr -d '\n' | grep -Eq 'example.*loaded|loaded.*example' || { echo "example provider did not load"; exit 1; }
+          printf '%s\n' "$output" | grep -q 'provider_load_failed' && { echo "provider_load_failed detected"; exit 1; }

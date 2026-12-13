@@ -86,12 +86,13 @@ async def test_open_stream_honours_track_argument() -> None:
     provider = _provider()
     handle1 = await provider.open_stream("track-1")
     handle2 = await provider.open_stream("track-2")
-    data1 = b"".join([chunk async for chunk in handle1])
-    data2 = b"".join([chunk async for chunk in handle2])
-    assert data1 == (_DATA_DIR / "track-1.wav").read_bytes()
-    assert data2 == (_DATA_DIR / "track-2.wav").read_bytes()
-    assert len(data1) == 44144
-    assert len(data2) == 44144
+    first = b"".join([chunk async for chunk in handle1])
+    second = b"".join([chunk async for chunk in handle2])
+    assert first == (_DATA_DIR / "track-1.wav").read_bytes()
+    assert second == (_DATA_DIR / "track-2.wav").read_bytes()
+    assert len(first) == 44144
+    assert len(second) == 88244
+    assert first != second
 
 
 @pytest.mark.asyncio
