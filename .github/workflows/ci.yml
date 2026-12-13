@@ -51,3 +51,14 @@ jobs:
 
       - name: Check distribution
         run: uv run twine check dist/*
+
+      - name: Install built wheel into a clean venv with subshim from PyPI
+        run: |
+          uv venv --no-cache /tmp/subshim-ci-venv
+          uv pip install --python /tmp/subshim-ci-venv/bin/python \
+            "subshim==0.2.0" dist/*.whl
+
+      - name: Run subshim plugins list from the clean venv
+        run: |
+          printf 'upstreams:\n  - name: example\n    type: example\nclients:\n  - username: example\n    password: example\n' > config.yaml
+          /tmp/subshim-ci-venv/bin/subshim plugins list

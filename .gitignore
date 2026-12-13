@@ -16,6 +16,8 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.env
+.envrc
 .pytest_cache/
 .coverage
 htmlcov/
