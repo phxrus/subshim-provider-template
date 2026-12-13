@@ -7,6 +7,24 @@ import importlib.metadata
 import pytest
 
 
+def _distribution_available() -> bool:
+    """True when ``subshim-provider-example`` is installed as a distribution."""
+    try:
+        importlib.metadata.distribution("subshim-provider-example")
+    except importlib.metadata.PackageNotFoundError:
+        return False
+    return True
+
+
+pytestmark = pytest.mark.skipif(
+    not _distribution_available(),
+    reason=(
+        "subshim-provider-example is not installed; run `uv sync --all-extras` "
+        "first so package metadata and entry points are available"
+    ),
+)
+
+
 def test_package_imports() -> None:
     """The provider package can be imported."""
     import subshim_provider_example  # noqa: F401

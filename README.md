@@ -50,9 +50,10 @@ Then:
 
 1. Rename `src/subshim_provider_example/` to `src/subshim_provider_<name>/` and
    rename `provider.py`'s class.
-2. Update `id`, `name` and `capabilities` in `provider.py`, `manifest.json`
+2. Update `id` and `name` in `provider.py` and `manifest.json`
    (`id`, `name`, `version`), and the entry point target in `pyproject.toml`.
    Keep the entry-point name, `id` and the upstream `type` identical.
+   Capabilities live on the provider class, not in `manifest.json`.
 3. Implement `search`, `get_track`, `get_album`, `get_artist`, `open_stream`
    and `get_cover` with real calls to your music service.
 4. Update `tests/` imports and the conformance parametrization if you renamed
@@ -78,10 +79,17 @@ or with uv:
 uv sync --all-extras
 ```
 
-## Run conformance tests locally
+## Run the tests locally
 
 ```bash
-pytest --conformance
+uv sync --all-extras
+uv run pytest
+```
+
+Run the conformance suite with:
+
+```bash
+uv run pytest --conformance
 ```
 
 Conformance tests are skipped without `--conformance`.
