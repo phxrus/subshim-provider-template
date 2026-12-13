@@ -6,6 +6,9 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 include = ["subshim_provider_example*"]
 
+[tool.setuptools.package-data]
+subshim_provider_example = ["data/*.wav", "data/*.png"]
+
 [project]
 name = "subshim-provider-example"
 version = "0.1.0"

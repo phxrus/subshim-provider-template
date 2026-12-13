@@ -61,7 +61,13 @@ jobs:
       - name: Run subshim plugins list from the clean venv and assert example loaded
         run: |
           printf 'upstreams:\n  - name: example\n    type: example\nclients:\n  - username: example\n    password: example\n' > config.yaml
+          export COLUMNS=200
           output=$(/tmp/subshim-ci-venv/bin/subshim plugins list 2>&1) || exit $?
           printf '%s\n' "$output"
-          printf '%s' "$output" | tr -d '\n' | grep -Eq 'example.*loaded|loaded.*example' || { echo "example provider did not load"; exit 1; }
+          # Fail hard on any provider load failure, independent of table wrapping.
           printf '%s\n' "$output" | grep -q 'provider_load_failed' && { echo "provider_load_failed detected"; exit 1; }
+          # Assert the example provider row shows "loaded". Rich wraps table cells on
+          # narrow terminals, so force a wide width and match on stable tokens (the
+          # provider source, which embeds the package name and provider id) together
+          # with the "loaded" status rather than a wrapped substring.
+          printf '%s\n' "$output" | grep -Eq 'subshim-provider-example#example.*loaded|loaded.*subshim-provider-example#example' || { echo "example provider did not load"; exit 1; }
