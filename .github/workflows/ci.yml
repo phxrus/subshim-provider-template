@@ -51,3 +51,23 @@ jobs:
 
       - name: Check distribution
         run: uv run twine check dist/*
+
+      - name: Install built wheel into a clean venv with subshim from PyPI
+        run: |
+          uv venv --no-cache /tmp/subshim-ci-venv
+          uv pip install --python /tmp/subshim-ci-venv/bin/python \
+            "subshim==0.2.0" dist/*.whl
+
+      - name: Run subshim plugins list from the clean venv and assert example loaded
+        run: |
+          printf 'upstreams:\n  - name: example\n    type: example\nclients:\n  - username: example\n    password: example\n' > config.yaml
+          export COLUMNS=200
+          output=$(/tmp/subshim-ci-venv/bin/subshim plugins list 2>&1) || exit $?
+          printf '%s\n' "$output"
+          # Fail hard on any provider load failure, independent of table wrapping.
+          printf '%s\n' "$output" | grep -q 'provider_load_failed' && { echo "provider_load_failed detected"; exit 1; }
+          # Assert the example provider row shows "loaded". Rich wraps table cells on
+          # narrow terminals, so force a wide width and match on stable tokens (the
+          # provider source, which embeds the package name and provider id) together
+          # with the "loaded" status rather than a wrapped substring.
+          printf '%s\n' "$output" | grep -Eq 'subshim-provider-example#example.*loaded|loaded.*subshim-provider-example#example' || { echo "example provider did not load"; exit 1; }

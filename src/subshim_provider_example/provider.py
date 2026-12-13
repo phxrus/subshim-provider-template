@@ -1,11 +1,8 @@
-"""Example music provider: stub implementation of the subshim provider ABC.
+"""Example music provider: working offline implementation of the subshim provider ABC.
 
 Copy this directory and rename the package to start a new community provider.
-``search``, ``get_track``, ``open_stream`` and ``get_cover`` serve the bundled
-``data/`` files so the conformance suite can run offline. ``get_album`` and
-``get_artist`` raise :exc:`NotImplementedError` because a template has no real
-upstream API and no bundled album/artist data — implement them with real calls
-to your music service.
+All data is bundled offline in ``data/`` — no network calls. Every declared
+capability is implemented honestly; unknown ids return ``None``.
 """
 
 from __future__ import annotations
@@ -19,9 +16,67 @@ from subshim.core.provider import MusicProvider, ProviderFeature
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
+_TRACKS: dict[str, Track] = {
+    "track-1": Track(
+        id="example:track-1",
+        provider="example",
+        title="Example Track",
+        artist="Example Artist",
+        album="Example Album",
+        album_id="example:album-1",
+        artist_id="example:artist-1",
+    ),
+    "track-2": Track(
+        id="example:track-2",
+        provider="example",
+        title="Second Track",
+        artist="Example Artist",
+        album="Example Album",
+        album_id="example:album-1",
+        artist_id="example:artist-1",
+    ),
+}
+
+_ALBUMS: dict[str, Album] = {
+    "album-1": Album(
+        id="example:album-1",
+        provider="example",
+        title="Example Album",
+        artist="Example Artist",
+        artist_id="example:artist-1",
+        year=2024,
+        genre="Example",
+        track_count=2,
+        tracks=list(_TRACKS.values()),
+    )
+}
+
+_ARTISTS: dict[str, Artist] = {
+    "artist-1": Artist(
+        id="example:artist-1",
+        provider="example",
+        name="Example Artist",
+        genres=["Example"],
+        album_count=1,
+        track_count=2,
+    )
+}
+
+_SEARCHABLE = ("track-1", "track-2")
+
+
+def _match(query: str, track: Track) -> bool:
+    q = query.lower()
+    return (
+        q in track.title.lower()
+        or q in track.artist.lower()
+        or q in (track.album or "").lower()
+        or q in track.id.lower()
+    )
+
 
 class ExampleProvider(MusicProvider):
-    """Example provider that serves the bundled ``data/`` files."""
+    """Example provider that serves the bundled ``data/`` files offline."""
 
     id: ClassVar[str] = "example"
     name: ClassVar[str] = "Example Provider"
@@ -29,6 +84,8 @@ class ExampleProvider(MusicProvider):
         {
             ProviderFeature.SEARCH,
             ProviderFeature.GET_TRACK,
+            ProviderFeature.GET_ALBUM,
+            ProviderFeature.GET_ARTIST,
             ProviderFeature.STREAM,
             ProviderFeature.COVER_ART,
         }
@@ -37,43 +94,43 @@ class ExampleProvider(MusicProvider):
     def __init__(self, config: dict[str, Any]) -> None:
         self._config = config
 
-    def _track(self) -> Track:
-        return Track(
-            id="example:track-1",
-            provider="example",
-            title="Example Track",
-            artist="Example Artist",
-        )
-
     async def search(self, query: str, *, limit: int = 20) -> list[Track]:
-        """Search for tracks — returns the bundled track."""
-        return [self._track()]
+        """Search bundled tracks case-insensitively by title/artist/album/id."""
+        results = [track for track in _TRACKS.values() if _match(query, track)]
+        return results[:limit]
 
     async def get_track(self, track_id: str) -> Track | None:
-        """Get a single track by external ID — returns ``example:track-1``."""
-        if track_id != "track-1":
-            return None
-        return self._track()
+        """Get a single bundled track by external id; unknown id returns None."""
+        external_id = track_id.split(":", 1)[1] if ":" in track_id else track_id
+        return _TRACKS.get(external_id)
 
     async def get_album(self, album_id: str) -> Album | None:
-        """Get an album by external ID — not implemented by the template."""
-        raise NotImplementedError
+        """Get a bundled album by external id; unknown id returns None."""
+        external_id = album_id.split(":", 1)[1] if ":" in album_id else album_id
+        return _ALBUMS.get(external_id)
 
     async def get_artist(self, artist_id: str) -> Artist | None:
-        """Get an artist by external ID — not implemented by the template."""
-        raise NotImplementedError
+        """Get a bundled artist by external id; unknown id returns None."""
+        external_id = artist_id.split(":", 1)[1] if ":" in artist_id else artist_id
+        return _ARTISTS.get(external_id)
 
     async def open_stream(
         self, track_id: str, *, quality: Quality | None = None
     ) -> StreamHandle:
-        """Open a stream for a track — yields bytes of ``data/track-1.wav``."""
+        """Stream the bundled audio for a track; unknown track streams empty bytes."""
+        external_id = track_id.split(":", 1)[1] if ":" in track_id else track_id
+        path = _DATA_DIR / f"{external_id}.wav"
 
-        async def _aiter() -> AsyncIterator[bytes]:
-            data = (_DATA_DIR / "track-1.wav").read_bytes()
+        async def _aiter(data: bytes) -> AsyncIterator[bytes]:
             yield data
 
-        return StreamHandle(_aiter(), "audio/wav")
+        return StreamHandle(
+            _aiter(path.read_bytes() if path.exists() else b""), "audio/wav"
+        )
 
     async def get_cover(self, cover_id: str) -> bytes:
-        """Get cover art by ID — returns bytes of ``data/cover-1.png``."""
+        """Return cover art bytes for the bundled album; unknown id returns empty bytes."""
+        external_id = cover_id.split(":", 1)[1] if ":" in cover_id else cover_id
+        if external_id not in _ALBUMS:
+            return b""
         return (_DATA_DIR / "cover-1.png").read_bytes()

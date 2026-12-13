@@ -1,8 +1,15 @@
 # subshim-provider-example
 
 Template scaffold for a community [subshim](https://github.com/phxrus/subshim)
-music provider. Copy this repository, rename the package, and replace the stub
-implementations with calls to your music service.
+music provider. Copy this repository, rename the package, and replace the bundled
+example with calls to your music service.
+
+The example provider is **offline**: it serves media bundled in `data/` and makes
+no network calls. Every declared capability is implemented honestly —
+`get_album` and `get_artist` return bundled objects for known ids, `search`
+distinguishes a hit from a miss, `open_stream`/`get_cover` honour their
+arguments, and unknown ids return `None`. This is a working example, not a stub
+and not a real service provider.
 
 ## What's in this template
 
@@ -10,11 +17,27 @@ implementations with calls to your music service.
 |------|---------|
 | `pyproject.toml` | setuptools backend, `src/` layout, `subshim>=0.2.0` dependency, `subshim.providers` entry point |
 | `src/subshim_provider_example/__init__.py` | Package marker with `__version__` |
-| `src/subshim_provider_example/provider.py` | `MusicProvider` subclass registered in `subshim.providers` |
+| `src/subshim_provider_example/provider.py` | `MusicProvider` subclass registered in `subshim.providers`, backed by bundled offline data |
 | `src/subshim_provider_example/manifest.json` | Static provider metadata (`id`, `name`, `version`, `requirements`) — no `capabilities` key |
-| `src/subshim_provider_example/data/` | Bundled example track/cover used by the stub methods |
-| `tests/` | Entry-point/metadata smoke tests and testkit conformance tests |
-| `.github/workflows/ci.yml` | CI: ruff check, ruff format --check, mypy, pytest, pytest --conformance, build + twine check |
+| `src/subshim_provider_example/data/` | Bundled example tracks and cover used by the provider |
+| `tests/` | Entry-point/metadata smoke tests, behavioural tests, and testkit conformance tests |
+| `.github/workflows/ci.yml` | CI: ruff check, ruff format --check, mypy, pytest, pytest --conformance, build + twine check, install the built wheel into a clean venv and run `subshim plugins list` |
+
+## What "working" means here
+
+The example provider declares `GET_ALBUM` and `GET_ARTIST` in addition to
+`SEARCH`, `GET_TRACK`, `STREAM`, and `COVER_ART`, and implements all of them:
+
+- `search(query)` — returns bundled tracks whose title/artist/album/id match the
+  query case-insensitively; a query that matches nothing returns an empty list.
+- `get_track(id)` — returns the bundled `Track` for a known id; unknown id returns `None`.
+- `get_album(id)` — returns the bundled `Album` for a known id; unknown id returns `None`.
+- `get_artist(id)` — returns the bundled `Artist` for a known id; unknown id returns `None`.
+- `open_stream(id)` — streams the bundled WAV bytes for a known track id.
+- `get_cover(id)` — returns the bundled cover PNG bytes for a known album id.
+
+No method raises `NotImplementedError`. There is no network — all media is bundled
+in `data/`.
 
 ## How to copy and rename the template
 
@@ -75,6 +98,8 @@ CI (`.github/workflows/ci.yml`) runs, on every push and PR, in a single `check` 
 - `uv run pytest --conformance` — conformance suite (tests are skipped without `--conformance`)
 - `uv run python -m build --outdir dist/` — build sdist + wheel
 - `uv run twine check dist/*`
+- Install the built wheel into a clean venv with `subshim==0.2.0` from PyPI and run
+  `subshim plugins list` — proves discovery from an installed distribution, not from an editable checkout
 
 All actions are pinned (`actions/checkout@v4`, `astral-sh/setup-uv@v5`) and no
 secrets are used.
