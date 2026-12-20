@@ -61,7 +61,7 @@ jobs:
         run: |
           uv venv --no-cache /tmp/subshim-ci-venv
           uv pip install --python /tmp/subshim-ci-venv/bin/python \
-            "subshim==0.2.0" dist/*.whl
+            "subshim==0.5.0" dist/*.whl
 
       - name: Run subshim plugins list from the clean venv and assert example loaded
         run: |
