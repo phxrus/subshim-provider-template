@@ -15,7 +15,7 @@ and not a real service provider.
 
 | File | Purpose |
 |------|---------|
-| `pyproject.toml` | setuptools backend, `src/` layout, `subshim>=0.2.0` dependency, `subshim.providers` entry point |
+| `pyproject.toml` | setuptools backend, `src/` layout, `subshim>=0.5.0` dependency, `subshim.providers` entry point |
 | `src/subshim_provider_example/__init__.py` | Package marker with `__version__` |
 | `src/subshim_provider_example/provider.py` | `MusicProvider` subclass registered in `subshim.providers`, backed by bundled offline data |
 | `src/subshim_provider_example/manifest.json` | Static provider metadata (`id`, `name`, `version`, `requirements`) — no `capabilities` key |
@@ -66,10 +66,10 @@ as a `capabilities` class attribute on the provider (see [ADR
 
 ## Install for development
 
-`subshim` 0.2.0 is on PyPI, so install it from PyPI, then this package in editable mode:
+`subshim` 0.5.0 is on PyPI, so install it from PyPI, then this package in editable mode:
 
 ```bash
-pip install "subshim>=0.2.0"
+pip install "subshim>=0.5.0"
 pip install -e .[testkit]
 ```
 
@@ -106,7 +106,7 @@ CI (`.github/workflows/ci.yml`) runs, on every push and PR, in a single `check` 
 - `uv run pytest --conformance` — conformance suite (tests are skipped without `--conformance`)
 - `uv run python -m build --outdir dist/` — build sdist + wheel
 - `uv run twine check dist/*`
-- Install the built wheel into a clean venv with `subshim==0.2.0` from PyPI and run
+- Install the built wheel into a clean venv with `subshim==0.5.0` from PyPI and run
   `subshim plugins list` — proves discovery from an installed distribution, not from an editable checkout
 
 All actions are pinned (`actions/checkout@v4`, `astral-sh/setup-uv@v5`) and no
